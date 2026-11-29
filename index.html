@@ -280,6 +280,31 @@
   body { margin: 0; }
   img { max-width: 100%; }
   [hidden] { display: none !important; }
+  /* saved approaches, clear fields, sync */
+  .hdr-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .clear-btn { border-color: var(--warn); color: var(--warn); }
+  .clear-btn:hover, .clear-btn.armed { background: var(--warn) !important; color: var(--paper) !important; }
+  .saved { padding-bottom: 16px; border-bottom: 1px solid var(--rule); }
+  .saved-sel { width: 100%; font-family: var(--f-body); font-size: 17px; appearance: auto; }
+  .name-in { width: 100%; font-family: var(--f-body); font-size: 18px; }
+  .saved-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .saved-btns .add { flex: 1; margin-top: 0; padding: 0 10px; white-space: nowrap; }
+  .saved .sub { color: var(--muted); font-size: 14px; }
+  .del-appr:disabled, .saved .add:disabled { opacity: .45; cursor: default; }
+  .del-appr:not(:disabled) { border-color: var(--warn); color: var(--warn); }
+  .del-appr:not(:disabled):hover, .del-appr.armed { background: var(--warn) !important; color: var(--paper) !important; }
+  .sync { display: grid; gap: 8px; }
+  .sync > summary { gap: 8px; font-size: 15px; }
+  .sync .note { margin: 0; font-size: 14px; color: var(--muted); }
+  .sync .howto { border-top: 0; padding: 0; font-size: 14px; }
+  .sync .howto summary { min-height: 36px; }
+  .sync ol { margin: 0; padding-left: 20px; }
+  .sync #syncTok { width: 100%; font-size: 16px; }
+  .sync #syncMsg, .sync #syncGist { display: block; }
+  .sync #syncGist { font-size: 12px; overflow-wrap: anywhere; }
+  .syncdot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); display: inline-block; flex: none; }
+  .syncdot.ok { background: #2E9E5B; } .syncdot.busy { background: var(--label, #D2601A); } .syncdot.err { background: var(--warn); }
+  @media print { .saved, .clear-btn { display: none !important; } }
 </style>
 </head>
 <body>
@@ -287,12 +312,47 @@
 <div class="wrap">
   <header>
     <div class="hdr-main"><svg class="flake" viewBox="0 0 48 48" aria-hidden="true"><g transform="translate(24 24)"><g transform="rotate(0)"><line x1="0" y1="0" x2="0" y2="-20"/><line x1="0" y1="-13" x2="-5" y2="-18"/><line x1="0" y1="-13" x2="5" y2="-18"/><line x1="0" y1="-7" x2="-3.5" y2="-10.5"/><line x1="0" y1="-7" x2="3.5" y2="-10.5"/></g><g transform="rotate(60)"><line x1="0" y1="0" x2="0" y2="-20"/><line x1="0" y1="-13" x2="-5" y2="-18"/><line x1="0" y1="-13" x2="5" y2="-18"/><line x1="0" y1="-7" x2="-3.5" y2="-10.5"/><line x1="0" y1="-7" x2="3.5" y2="-10.5"/></g><g transform="rotate(120)"><line x1="0" y1="0" x2="0" y2="-20"/><line x1="0" y1="-13" x2="-5" y2="-18"/><line x1="0" y1="-13" x2="5" y2="-18"/><line x1="0" y1="-7" x2="-3.5" y2="-10.5"/><line x1="0" y1="-7" x2="3.5" y2="-10.5"/></g><g transform="rotate(180)"><line x1="0" y1="0" x2="0" y2="-20"/><line x1="0" y1="-13" x2="-5" y2="-18"/><line x1="0" y1="-13" x2="5" y2="-18"/><line x1="0" y1="-7" x2="-3.5" y2="-10.5"/><line x1="0" y1="-7" x2="3.5" y2="-10.5"/></g><g transform="rotate(240)"><line x1="0" y1="0" x2="0" y2="-20"/><line x1="0" y1="-13" x2="-5" y2="-18"/><line x1="0" y1="-13" x2="5" y2="-18"/><line x1="0" y1="-7" x2="-3.5" y2="-10.5"/><line x1="0" y1="-7" x2="3.5" y2="-10.5"/></g><g transform="rotate(300)"><line x1="0" y1="0" x2="0" y2="-20"/><line x1="0" y1="-13" x2="-5" y2="-18"/><line x1="0" y1="-13" x2="5" y2="-18"/><line x1="0" y1="-7" x2="-3.5" y2="-10.5"/><line x1="0" y1="-7" x2="3.5" y2="-10.5"/></g></g></svg><h1>Cold Weather Altitude Correction</h1></div>
-    <button type="button" class="theme-btn" id="themeBtn" aria-label="Switch between dark and light theme">Light</button>
+    <div class="hdr-btns">
+      <button type="button" class="theme-btn clear-btn" id="clearBtn">Clear fields</button>
+      <button type="button" class="theme-btn" id="themeBtn" aria-label="Switch between dark and light theme">Light</button>
+    </div>
     <div style="flex-basis:100%"><span class="pill" id="offlineStatus">Checking offline storage…</span></div>
   </header>
 
   <div class="grid">
     <section class="panel" aria-labelledby="h-cond">
+      <div class="field saved">
+        <label class="lbl" for="savedSel">Saved approaches</label>
+        <select class="numin saved-sel" id="savedSel"></select>
+        <label class="lbl" for="appr">Approach name</label>
+        <input id="appr" class="numin name-in" type="text" autocomplete="off" placeholder="e.g. CYKA LOC Z RWY 27">
+        <div class="saved-btns">
+          <button type="button" class="add" id="saveApprBtn">Save approach</button>
+          <button type="button" class="add del-appr" id="delApprBtn" disabled>Delete</button>
+        </div>
+        <span class="sub" id="savedMsg" aria-live="polite"></span>
+        <details class="sync">
+          <summary><span class="syncdot" id="syncDot"></span><span id="syncTxt">Not syncing</span></summary>
+          <p class="note">Saved approaches are kept on this device and copied to a <b>secret GitHub Gist</b> in your account, so your iPad, phone and desktop share one list and it survives clearing Safari. Works offline and catches up when you are back online. If the SCDA Calculator or Instructor Hub is already syncing on this device, its token is used automatically.</p>
+          <details class="howto"><summary>How to get a token</summary>
+            <ol>
+              <li>On github.com: <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</b>.</li>
+              <li>Under <b>Account permissions</b> set <b>Gists</b> to <b>Read and write</b>. No repository access is needed. (Your Instructor Hub or SCDA token already has this.)</li>
+              <li>Copy the token and paste it below.</li>
+            </ol>
+          </details>
+          <label class="lbl" for="syncTok">GitHub token</label>
+          <input class="numin" id="syncTok" type="password" autocomplete="off" placeholder="github_pat_…">
+          <div class="saved-btns">
+            <button type="button" class="add" id="syncSaveBtn">Save token &amp; sync</button>
+            <button type="button" class="add" id="syncNowBtn" hidden>Sync now</button>
+            <button type="button" class="add del-appr" id="syncStopBtn" hidden>Stop syncing here</button>
+          </div>
+          <span class="sub" id="syncMsg" aria-live="polite"></span>
+          <span class="sub" id="syncGist"></span>
+        </details>
+      </div>
+
       <div class="panel-head"><h2 id="h-cond">Aerodrome conditions</h2></div>
 
       <div class="field">
@@ -500,7 +560,7 @@ const fromC = (t, u) => u === 'F' ? t * 9 / 5 + 32 : t;
 
 const KEY = 'tempAltCorrection.v3';
 const defaults = {
-  altU: 'ft', tU: 'C', elev: '', temp: '', thr: 'isa', hss: '', method: 'capgen',
+  appr: '', altU: 'ft', tU: 'C', elev: '', temp: '', thr: 'isa', hss: '', method: 'capgen',
   rows: [{ n: '', a: '', m: false }],
   edited: false
 };
@@ -561,6 +621,7 @@ document.querySelectorAll('[data-seg] button').forEach(b => {
 });
 
 function loadFields() {
+  $('appr').value = state.appr || '';
   $('elev').value = state.elev;
   $('temp').value = state.temp;
   $('hss').value = state.hss;
@@ -741,6 +802,7 @@ function buildReport() {
   const d2 = n => String(n).padStart(2, '0');
   const L = [];
   L.push('COLD WEATHER ALTITUDE CORRECTION');
+  if ((state.appr || '').trim()) L.push('Approach: ' + state.appr.trim());
   L.push('Date: ' + now.getFullYear() + '-' + d2(now.getMonth() + 1) + '-' + d2(now.getDate()) + ' ' + d2(now.getHours()) + ':' + d2(now.getMinutes()));
   L.push('');
   L.push('INPUTS');
@@ -827,12 +889,193 @@ $('printBtn').addEventListener('click', () => {
   apply();
 })();
 
+// approach name is part of the saved state
+$('appr').addEventListener('input', e => { state.appr = e.target.value; state.edited = true; save(); });
+
+// Clear fields: empties every entered value and the altitude list; the settings (units, method, threshold) stay.
+// Two taps so a stray touch does not wipe the page.
+(function () {
+  const btn = $('clearBtn');
+  let armT = null;
+  const disarm = () => { clearTimeout(armT); armT = null; btn.classList.remove('armed'); btn.textContent = 'Clear fields'; };
+  btn.addEventListener('click', () => {
+    if (!armT) { btn.classList.add('armed'); btn.textContent = 'Tap again to clear'; armT = setTimeout(disarm, 3000); return; }
+    disarm();
+    state.appr = ''; state.elev = ''; state.temp = ''; state.hss = '';
+    state.rows = [{ n: '', a: '', m: false }];
+    const et = $('exportText'); et.value = ''; et.hidden = true; $('exportMsg').textContent = '';
+    loadFields(); update(); save();
+  });
+})();
+
+// Saved approaches: stores the approach (name, units, aerodrome and source elevation, altitudes), not the temperature.
+// Loading one fills the fields and empties the temperature, ready for the day's figure.
+// Kept on this device and, with a GitHub token, copied to a secret Gist so every device has the same list
+// (same method as the SCDA Calculator and Instructor Hub; on the same site it reuses their token automatically).
+(function () {
+  const SKEY = 'altCorrSaved.v1', SYNCKEY = 'altCorrSync';
+  const GIST_FILE = 'altcorr-approaches.json', GIST_DESC = 'Cold Weather Altitude Correction saved approaches (private)';
+  const sel = $('savedSel'), saveBtn = $('saveApprBtn'), delBtn = $('delApprBtn'), msg = $('savedMsg');
+  let L = { items: {}, deleted: {} };
+  try { const v = JSON.parse(localStorage.getItem(SKEY)); if (v && v.items) L = { items: v.items, deleted: v.deleted || {} }; } catch (e) {}
+  let SY = { token: '', gistId: '', lastSync: 0 };
+  try { Object.assign(SY, JSON.parse(localStorage.getItem(SYNCKEY) || '{}')); } catch (e) {}
+  if (!SY.token && !SY.off) {
+    try { const sc = JSON.parse(localStorage.getItem('scdaSync') || '{}'); if (sc.token) SY.token = sc.token; } catch (e) {}
+    if (!SY.token) { try { const ih = JSON.parse(localStorage.getItem('ihSettings') || '{}'); if (ih.token) SY.token = ih.token; } catch (e) {} }
+  }
+  const saveSY = () => { try { localStorage.setItem(SYNCKEY, JSON.stringify(SY)); } catch (e) {} };
+  const store = () => { try { localStorage.setItem(SKEY, JSON.stringify(L)); return true; } catch (e) { return false; } };
+  const say = t => { msg.textContent = t; };
+
+  function fill(pick) {
+    const names = Object.keys(L.items).sort((a, b) => a.localeCompare(b));
+    sel.innerHTML = '<option value="">' + (names.length ? 'Choose an approach…' : 'No saved approaches yet') + '</option>' + names.map(() => '<option></option>').join('');
+    names.forEach((n, i) => { sel.options[i + 1].value = n; sel.options[i + 1].textContent = n; });
+    sel.value = pick && L.items[pick] ? pick : '';
+    delBtn.disabled = !sel.value;
+  }
+  sel.addEventListener('change', () => {
+    disarm();
+    const a = L.items[sel.value];
+    delBtn.disabled = !a;
+    if (!a) { say(''); return; }
+    state.appr = a.appr || sel.value;
+    state.altU = a.altU === 'm' ? 'm' : 'ft';
+    state.elev = a.elev || ''; state.hss = a.hss || '';
+    state.rows = (a.rows || []).map(r => ({ n: String(r.n || ''), a: String(r.a || ''), m: !!r.m }));
+    if (!state.rows.length) state.rows.push({ n: '', a: '', m: false });
+    state.temp = '';
+    state.edited = true;
+    const et = $('exportText'); et.value = ''; et.hidden = true; $('exportMsg').textContent = '';
+    syncSegs(); loadFields(); update(); save();
+    say('Loaded. Enter today’s temperature.');
+    $('temp').focus();
+  });
+  saveBtn.addEventListener('click', () => {
+    disarm();
+    const name = (state.appr || '').trim();
+    if (!name) { say('Enter an approach name first.'); $('appr').focus(); return; }
+    const had = !!L.items[name];
+    L.items[name] = {
+      u: Date.now(), appr: name, altU: state.altU, elev: state.elev || '', hss: state.hss || '',
+      rows: state.rows.filter(r => (r.n || '').trim() || String(r.a).trim()).map(r => ({ n: r.n, a: r.a, m: !!r.m }))
+    };
+    delete L.deleted[name];
+    if (!store()) { say('Could not save on this device.'); return; }
+    fill(name);
+    say(had ? 'Updated “' + name + '”.' : 'Saved “' + name + '”.');
+    queueSync();
+  });
+  let armT = null;
+  function disarm() { clearTimeout(armT); armT = null; delBtn.classList.remove('armed'); delBtn.textContent = 'Delete'; }
+  delBtn.addEventListener('click', () => {
+    const name = sel.value;
+    if (!name || !L.items[name]) return;
+    if (!armT) { delBtn.classList.add('armed'); delBtn.textContent = 'Tap again to delete'; armT = setTimeout(disarm, 3000); return; }
+    disarm();
+    delete L.items[name]; L.deleted[name] = Date.now(); store(); fill('');
+    say('Deleted “' + name + '”.');
+    queueSync();
+  });
+  $('clearBtn').addEventListener('click', () => { if (!$('appr').value) { sel.value = ''; delBtn.disabled = true; say(''); } });
+
+  // ---- sync: newest save wins per approach; a delete wins over older saves
+  function merge(a, b) {
+    const out = { items: {}, deleted: Object.assign({}, a.deleted || {}) };
+    Object.entries(b.deleted || {}).forEach(([k, t]) => { out.deleted[k] = Math.max(out.deleted[k] || 0, t); });
+    new Set(Object.keys(a.items || {}).concat(Object.keys(b.items || {}))).forEach(k => {
+      const x = (a.items || {})[k], y = (b.items || {})[k];
+      const r = !x ? y : !y ? x : ((y.u || 0) > (x.u || 0) ? y : x);
+      if (out.deleted[k] && out.deleted[k] >= (r.u || 0)) return;
+      out.items[k] = r; delete out.deleted[k];
+    });
+    const cut = Date.now() - 120 * 864e5;
+    Object.keys(out.deleted).forEach(k => { if (out.deleted[k] < cut) delete out.deleted[k]; });
+    return out;
+  }
+  const dot = $('syncDot'), stxt = $('syncTxt'), tok = $('syncTok'), smsg = $('syncMsg');
+  const ui = (cls, t) => { dot.className = 'syncdot ' + (cls || ''); stxt.textContent = t; };
+  const hm = t => new Date(t).toTimeString().slice(0, 5);
+  async function gh(method, path, body) {
+    const r = await fetch('https://api.github.com' + path, { method, cache: 'no-store', headers: { Authorization: 'Bearer ' + SY.token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    if (!r.ok) { const t = await r.text().catch(() => ''); throw new Error(r.status + ' ' + (r.status === 401 ? 'token not accepted' : r.status === 404 ? 'gist not found' : r.status === 403 ? 'token lacks Gists permission' : t.slice(0, 100))); }
+    return r.json();
+  }
+  async function findGist() {
+    for (let p = 1; p <= 5; p++) {
+      const list = await gh('GET', '/gists?per_page=100&page=' + p);
+      const g = list.find(x => x.files && x.files[GIST_FILE]);
+      if (g) return g.id;
+      if (list.length < 100) break;
+    }
+    return '';
+  }
+  let syncing = false, again = false, timer = 0;
+  function queueSync() { if (!SY.token) return; clearTimeout(timer); timer = setTimeout(sync, 1500); }
+  async function sync(manual) {
+    if (!SY.token) { ui('', 'Not syncing'); return; }
+    if (!navigator.onLine) { ui('err', 'Offline · saved on this device'); return; }
+    if (syncing) { again = true; return; }
+    syncing = true; ui('busy', 'Syncing…');
+    try {
+      if (!SY.gistId) { SY.gistId = await findGist(); saveSY(); }
+      let remote = null;
+      if (SY.gistId) {
+        const g = await gh('GET', '/gists/' + SY.gistId);
+        const f = g.files && g.files[GIST_FILE];
+        if (f) remote = JSON.parse(f.truncated ? await (await fetch(f.raw_url, { cache: 'no-store' })).text() : f.content);
+      }
+      const before = JSON.stringify(L);
+      if (remote) L = merge(L, remote);
+      const content = JSON.stringify(L);
+      if (!SY.gistId) {
+        const g = await gh('POST', '/gists', { description: GIST_DESC, public: false, files: { [GIST_FILE]: { content } } });
+        SY.gistId = g.id;
+      } else if (!remote || content !== JSON.stringify(remote)) {
+        await gh('PATCH', '/gists/' + SY.gistId, { files: { [GIST_FILE]: { content } } });
+      }
+      store();
+      SY.lastSync = Date.now(); saveSY();
+      ui('ok', 'Synced ' + hm(SY.lastSync));
+      if (content !== before) fill(sel.value);
+      if (manual) { const n = Object.keys(L.items).length; smsg.textContent = 'Synced. ' + n + (n === 1 ? ' approach.' : ' approaches.'); }
+    } catch (e) {
+      ui('err', 'Sync failed');
+      smsg.textContent = 'Sync failed: ' + e.message;
+    } finally {
+      syncing = false;
+      if (again) { again = false; queueSync(); }
+      renderSync();
+    }
+  }
+  function renderSync() {
+    tok.value = SY.token;
+    $('syncNowBtn').hidden = $('syncStopBtn').hidden = !SY.token;
+    $('syncGist').textContent = SY.gistId ? 'Data gist: ' + SY.gistId : (SY.token ? 'The data gist is created on the first sync.' : '');
+    if (!SY.token) ui('', 'Not syncing');
+  }
+  $('syncSaveBtn').addEventListener('click', () => { SY.token = tok.value.trim(); SY.gistId = ''; SY.off = !SY.token; saveSY(); smsg.textContent = ''; renderSync(); if (SY.token) sync(true); });
+  $('syncNowBtn').addEventListener('click', () => sync(true));
+  let stopT = null;
+  $('syncStopBtn').addEventListener('click', e => {
+    const b = e.currentTarget;
+    if (!stopT) { b.textContent = 'Tap again to stop'; b.classList.add('armed'); stopT = setTimeout(() => { stopT = null; b.textContent = 'Stop syncing here'; b.classList.remove('armed'); }, 3000); return; }
+    clearTimeout(stopT); stopT = null; b.textContent = 'Stop syncing here'; b.classList.remove('armed');
+    SY = { token: '', gistId: '', lastSync: 0, off: true }; saveSY(); smsg.textContent = 'Not syncing on this device. Your approaches stay here.'; renderSync();
+  });
+  window.addEventListener('online', queueSync);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
+  fill(L.items[(state.appr || '').trim()] ? (state.appr || '').trim() : '');
+  renderSync();
+  if (SY.token) { if (SY.lastSync) ui('ok', 'Synced ' + hm(SY.lastSync)); sync(); }
+})();
 syncSegs(); loadFields(); update();
 </script>
 <script>
 (function () {
   var el = document.getElementById('offlineStatus');
-  var CACHE = 'altcorr-v6', NEED = 6, done = false;
+  var CACHE = 'altcorr-v7', NEED = 6, done = false;
   function set(cls, txt) { el.className = 'pill ' + cls; el.textContent = txt; }
   function fail(txt) { if (!done) set('off', txt); }
 
